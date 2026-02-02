@@ -11,6 +11,14 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.local
+
+# Package-specific
+packages/*/node_modules
+packages/*/dist
+packages/*/.env
+packages/*/.env.local
 
 # Editor directories and files
 .vscode/*
@@ -22,3 +30,30 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Temporary/debug files
+*.zip
+app-logs/
+backend-logs-extracted/
+backend-to-upload/
+buildlog/
+check-logs/
+debug-logs/
+deploy-temp/
+latest-logs/
+latest2/
+latest3/
+latest4/
+newest-logs/
+server-logs/
+temp-check/
+webapp-logs/
+webapp-logs-new/
+nul
+deploy-creds.json
+azure-env-variables.json
+app-settings.json
+app-settings2.json
+azure-resources.txt
+test/
+.claude/

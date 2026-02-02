@@ -1,7 +1,8 @@
 import { GoogleGenAI, Type, Schema } from "@google/genai";
-import { ClothingItem, ShoppingAdvice, UserAnalysis, OutfitSuggestion } from "../types";
+import { ClothingItem, ShoppingAdvice, UserAnalysis, OutfitSuggestion } from "@clueless-closet/shared";
+import { config } from '../config/env.js';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
 
 // Helper to strip base64 prefix
 const cleanBase64 = (b64: string) => b64.replace(/^data:image\/\w+;base64,/, "");
@@ -18,16 +19,16 @@ export const analyzeUserProfile = async (
       bodyType: { type: Type.STRING, description: "Kibbe body type (e.g., Soft Classic, Flamboyant Gamine)" },
       colorSeason: { type: Type.STRING, description: "Seasonal color analysis (e.g., Deep Autumn, Light Summer)" },
       essence: { type: Type.STRING, description: "Kitchener style essence (e.g., Ingenue, Ethereal)" },
-      styleRoots: { 
-        type: Type.ARRAY, 
+      styleRoots: {
+        type: Type.ARRAY,
         items: { type: Type.STRING },
-        description: "3 style roots based on the roots theory (e.g., Mushroom, Fire, Sun)" 
+        description: "3 style roots based on the roots theory (e.g., Mushroom, Fire, Sun)"
       },
       notes: { type: Type.STRING, description: "Brief friendly explanation." },
-      stylingTips: { 
-        type: Type.ARRAY, 
-        items: { type: Type.STRING }, 
-        description: "List of fabrics, cuts, and patterns that suit this user." 
+      stylingTips: {
+        type: Type.ARRAY,
+        items: { type: Type.STRING },
+        description: "List of fabrics, cuts, and patterns that suit this user."
       },
       celebrityMatch: { type: Type.STRING, description: "A famous celebrity or fictional character with similar style/essence." }
     },
@@ -54,7 +55,7 @@ export const analyzeUserProfile = async (
 
 export const categorizeClothingItem = async (photoBase64: string): Promise<{category: string, subCategory: string, name: string, description: string, occasions: string[]}> => {
   const model = "gemini-2.5-flash";
-  
+
   const response = await ai.models.generateContent({
     model,
     contents: {
@@ -72,10 +73,10 @@ export const categorizeClothingItem = async (photoBase64: string): Promise<{cate
           subCategory: { type: Type.STRING, description: "Specific type (e.g., jeans, skirt)" },
           name: { type: Type.STRING, description: "Short catchy name" },
           description: { type: Type.STRING },
-          occasions: { 
-            type: Type.ARRAY, 
-            items: { type: Type.STRING }, 
-            description: "List of suitable occasions (e.g., Casual, Work, Party, Date)" 
+          occasions: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: "List of suitable occasions (e.g., Casual, Work, Party, Date)"
           }
         }
       }
@@ -86,7 +87,6 @@ export const categorizeClothingItem = async (photoBase64: string): Promise<{cate
   return JSON.parse(response.text);
 };
 
-// New: Generate a try-on image for a single item immediately upon upload
 export const generateSingleItemTryOn = async (
   userPhotoBase64: string,
   itemPhotoBase64: string,
@@ -117,7 +117,7 @@ export const generateSingleItemTryOn = async (
       return `data:image/png;base64,${part.inlineData.data}`;
     }
   }
-  
+
   // Return original if generation fails (fallback)
   return itemPhotoBase64;
 };
@@ -149,9 +149,8 @@ export const generateOutfitSuggestions = async (
 ): Promise<OutfitSuggestion[]> => {
   const model = "gemini-2.5-flash";
 
-  // Filter wardrobe in prompt context if needed, but passing all helps the AI decide better
   const wardrobeDesc = wardrobe.map((item) => `ID: ${item.id} | Name: ${item.name} | Type: ${item.subCategory} | Occasions: ${item.occasions?.join(', ')}`).join('\n');
-  
+
   const prompt = `
     You are a high-end 90s fashion stylist.
     User Profile: ${userAnalysis?.bodyType}, ${userAnalysis?.colorSeason}, ${userAnalysis?.essence}.
@@ -162,7 +161,7 @@ export const generateOutfitSuggestions = async (
 
     Task: Select 3 distinct outfits for the occasion.
     IMPORTANT: Prioritize items that are tagged with the occasion, but you can mix and match.
-    
+
     Return JSON Array:
     [
       { "lookName": "...", "selectedItemIds": ["..."], "reasoning": "..." }
@@ -204,7 +203,7 @@ export const evaluatePurchase = async (
     Analyze this potential purchase.
     User Stats: ${userAnalysis?.bodyType}, ${userAnalysis?.colorSeason}.
     Wardrobe: ${wardrobeContext}.
-    
+
     1. Verdict (BUY IT! / AS IF! / MAYBE)
     2. Reasoning
     3. Pairing Suggestions
